@@ -7,8 +7,11 @@ import json
 
 
 def build_sql_prompt(question: str, schema: dict) -> list[dict]:
+    # Serialize the supplied schema as structured context, not inferred business rules.
     schema_context = json.dumps(schema, indent=4)
 
+    # Keep generation instructions separate from the question. Prompt constraints
+    # guide the model but do not enforce SQL safety; validate output before execution.
     sys_prompt = f"""
     ROLE:
     You are an expert SQL developer.
@@ -39,8 +42,10 @@ def build_sql_prompt(question: str, schema: dict) -> list[dict]:
     Do not include markdown, explanations or commentary.
     """.strip()
 
+    # Trim surrounding whitespace without rewriting the user's intent.
     user_prompt = question.strip()
 
+    # The client accepts this message list directly, preserving the system/user roles.
     message = [
         {"role": "system", "content": sys_prompt},
         {"role": "user", "content": user_prompt}
@@ -65,6 +70,7 @@ if __name__ == "__main__":
             question="How many customers do you have?",
             schema=schema
         )
+        # Inspect the model response only; this demo never executes generated SQL.
         response = invoke_llm(prompt)
         print(response)
     finally:
